@@ -78,7 +78,15 @@
               <span id="page-info" class="page-info"></span>
               <button id="page-next" class="pagination-button" type="button" aria-label="Página siguiente">Siguiente →</button>
             </nav>
-            <div id="empty" class="empty-state" hidden><div class="empty-icon" aria-hidden="true">▤</div><h3 id="empty-title">Todavía no hay libros</h3><p id="empty-copy">Añade el primero para comenzar tu archivo.</p><button id="empty-add" class="button button-primary" type="button">Añadir libro</button></div>
+            <div id="empty" class="empty-state" hidden>
+              <div class="empty-icon" aria-hidden="true">▤</div>
+              <h3 id="empty-title">Todavía no hay libros</h3>
+              <p id="empty-copy">Añade el primero para comenzar tu archivo.</p>
+              <div class="empty-actions">
+                <button id="empty-add" class="button button-primary" type="button">Añadir libro</button>
+                <button id="empty-clear" class="button button-outline" type="button" hidden>Limpiar búsqueda y filtros</button>
+              </div>
+            </div>
           </section>
         </div>
       </main>

@@ -217,8 +217,9 @@ function render() {
     $('#empty-title').textContent = refining ? 'No encontramos resultados' : `Todavía no hay ${config.plural}`;
     $('#empty-copy').textContent = refining ? 'Prueba con otra palabra o cambia los filtros.' : `Añade ${config.singular === 'canción' ? 'la primera' : 'el primero'} para comenzar tu archivo.`;
     $('#empty-add').hidden = refining;
+    $('#empty-clear').hidden = !refining;
     $('#empty-add').textContent = 'Añadir ' + config.singular;
-    $('.empty-icon').textContent = state.section === 'libros' ? '▤' : '♫';
+    $('.empty-icon').textContent = refining ? '⌕' : (state.section === 'libros' ? '▤' : '♫');
   }
 }
 
@@ -321,6 +322,13 @@ document.querySelectorAll('.nav-item').forEach((button) => button.addEventListen
 $('#search').addEventListener('input', () => { state.page = 1; render(); });
 $('#search-clear').addEventListener('click', () => {
   $('#search').value = '';
+  state.page = 1;
+  render();
+  $('#search').focus();
+});
+$('#empty-clear').addEventListener('click', () => {
+  $('#search').value = '';
+  $('#filter').value = '';
   state.page = 1;
   render();
   $('#search').focus();
