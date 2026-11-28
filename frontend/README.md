@@ -1,58 +1,44 @@
-# Lab 8 Frontend
+# Frontend React
 
-Interfaz web en español para la API de libros y canciones del directorio `backend/`. Permite consultar, buscar, crear, editar y eliminar registros.
+Interfaz React para la API de libros y canciones. Usa Vite para desarrollo/build y Jest con React Testing Library para pruebas de componentes.
 
 ## Requisitos
 
 - Node.js 18 o superior.
-- El backend Django disponible en `http://127.0.0.1:8000`.
-- No se necesitan paquetes npm.
+- Django disponible en `http://127.0.0.1:8000`.
 
-## Inicio local
+## Instalar y ejecutar en Windows CMD
 
-Desde la raíz del monorepo, inicia el backend:
+Instala dependencias una vez:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r backend\requirements.txt
-Copy-Item backend\.env.example backend\.env
-python backend\manage.py migrate
+```cmd
+cd /d "C:\ruta\al\proyecto\frontend"
+npm install
+if not exist .env copy .env.example .env
+```
+
+Inicia Django en otra ventana CMD desde la raíz del proyecto:
+
+```cmd
 python backend\manage.py runserver
 ```
 
-En otra terminal, configura e inicia el frontend:
+Inicia la interfaz:
 
-```powershell
-cd frontend
-Copy-Item .env.example .env
+```cmd
 npm start
 ```
 
-Abre <http://localhost:5173>. El servidor del frontend entrega los archivos estáticos y reenvía las solicitudes a `/api/` hacia Django. Configura `VITE_API_URL` si la API usa otra dirección; el valor local de ejemplo apunta a `http://127.0.0.1:8000/api/`. Para cambiar la dirección del proxy o el puerto del frontend, configura `BACKEND_URL` o `PORT`.
+Abre <http://localhost:5173>. `npm start` construye la aplicación y la sirve con el proxy de `/api/`. Para desarrollo con recarga automática, usa `npm run dev`; Vite reenvía `/api/` al backend local.
 
-En PowerShell:
+## Pruebas
 
-```powershell
-$env:BACKEND_URL = 'http://127.0.0.1:8000'
-npm start
-```
-
-## API utilizada
-
-| Recurso | Lista y creación | Detalle, edición y eliminación | Campos |
-| --- | --- | --- | --- |
-| Libros | `/api/libros/` | `/api/libros/{id}/` | `titulo`, `autor`, `anio` |
-| Canciones | `/api/canciones/` | `/api/canciones/{id}/` | `titulo`, `artista`, `anio`, `genero` |
-
-El frontend usa el mismo origen para evitar problemas de CORS. En un despliegue, configura el servidor web o proxy para reenviar `/api/` al backend, o ejecuta `server.js` como servidor de la aplicación. El backend actual es un proyecto de desarrollo con `DEBUG=True`; revísalo antes de publicarlo.
-
-## Comprobación
-
-```bash
+```cmd
 npm test
 ```
 
-## Vercel
+El comando construye el frontend, ejecuta las pruebas Jest/React Testing Library y después las pruebas de integración del servidor.
 
-Configura `VITE_API_URL` en el proyecto Vercel con la URL pública base del backend (incluido `/api/`). Ejecuta `npm run build` para generar `config.js`; Vercel publica el directorio `frontend/` como sitio estático. Agrega el dominio Vercel a `CORS_ALLOWED_ORIGINS` en Django.
+## Despliegue en Vercel
+
+Desde la raíz del repositorio, Vercel ejecuta `npm --prefix frontend run build` y publica `frontend/dist`. Configura `VITE_API_URL` con la URL base de la API, incluyendo `/api/`, por ejemplo `https://<backend>.onrender.com/api/`. Añade el dominio de Vercel a `CORS_ALLOWED_ORIGINS` en Django.

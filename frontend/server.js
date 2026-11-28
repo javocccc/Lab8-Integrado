@@ -7,7 +7,7 @@ loadEnvFile();
 const PORT = Number(process.env.PORT || 5173);
 const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8000';
 const API_BASE_URL = process.env.VITE_API_URL || '/api/';
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, 'dist');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 
 function createServer(backendUrl = BACKEND_URL, apiBaseUrl = API_BASE_URL) {

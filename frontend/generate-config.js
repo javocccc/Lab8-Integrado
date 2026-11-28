@@ -10,4 +10,6 @@ if (!apiBaseUrl.startsWith('/') && !/^https?:\/\//i.test(apiBaseUrl)) {
 }
 
 const output = `window.APP_CONFIG = Object.freeze({ apiBaseUrl: ${JSON.stringify(apiBaseUrl)} });\n`;
-fs.writeFileSync(path.join(__dirname, 'config.js'), output);
+const outputDirectory = path.join(__dirname, 'dist');
+fs.mkdirSync(outputDirectory, { recursive: true });
+fs.writeFileSync(path.join(outputDirectory, 'config.js'), output);

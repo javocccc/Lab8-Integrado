@@ -24,21 +24,14 @@ test('sirve el frontend y reenvía solicitudes CRUD a Django', async () => {
     response.end(request.method === 'DELETE' ? undefined : JSON.stringify({ ok: true }));
   });
   const backendUrl = await listen(backend);
-  const frontend = createServer(backendUrl);
+  const frontend = createServer(backendUrl, '/api/');
   const frontendUrl = await listen(frontend);
   try {
     const page = await fetch(frontendUrl);
     assert.equal(page.status, 200);
     const pageContent = await page.text();
-    assert.match(pageContent, /Cada historia/);
-    assert.match(pageContent, /id="search-clear"/);
-    assert.match(pageContent, /id="filter"/);
-    assert.match(pageContent, /id="pagination"/);
-    assert.match(pageContent, /id="loading"/);
-    assert.match(pageContent, /id="empty-clear"/);
-    assert.match(pageContent, /id="connection-error"/);
-    assert.match(pageContent, /id="retry-load"/);
-    assert.match(pageContent, /id="field-portada"/);
+    assert.match(pageContent, /id="root"/);
+    assert.match(pageContent, /type="module"/);
 
     const config = await fetch(frontendUrl + '/config.js');
     assert.equal(config.status, 200);
