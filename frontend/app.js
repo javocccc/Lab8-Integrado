@@ -108,11 +108,19 @@ function setSection(section) {
 function titleCase(value) { return value[0].toUpperCase() + value.slice(1); }
 function inflect(participle) { return state.section === 'canciones' ? participle.replace(/o$/, 'a') : participle; }
 
+function normalizeSearch(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es')
+    .trim();
+}
+
 function filteredRecords() {
-  const query = $('#search').value.trim().toLocaleLowerCase('es');
+  const query = normalizeSearch($('#search').value);
   const config = CONFIG[state.section];
   const records = state.records[state.section].filter((item) =>
-    [item.titulo, item[config.person], item.genero].some((value) => String(value ?? '').toLocaleLowerCase('es').includes(query))
+    [item.titulo, item[config.person], item.genero].some((value) => normalizeSearch(value).includes(query))
   );
   const sort = $('#sort').value;
   if (sort === 'title') records.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
@@ -158,7 +166,10 @@ function card(item, index) {
 function render() {
   const config = CONFIG[state.section];
   const records = filteredRecords();
-  $('#title-count').textContent = String(state.records[state.section].length);
+  const total = state.records[state.section].length;
+  const searching = $('#search').value.trim().length > 0;
+  $('#title-count').textContent = searching ? `${records.length} de ${total}` : String(total);
+  $('#search-clear').hidden = !searching;
   $('#items').replaceChildren(...records.map(card));
   const empty = $('#empty');
   empty.hidden = records.length > 0 || !state.loaded[state.section];
@@ -269,6 +280,11 @@ async function confirmDelete() {
 document.querySelectorAll('.nav-item').forEach((button) => button.addEventListener('click', () => setSection(button.dataset.section)));
 ['#hero-add', '#toolbar-add', '#empty-add'].forEach((selector) => $(selector).addEventListener('click', () => openEditor()));
 $('#search').addEventListener('input', render);
+$('#search-clear').addEventListener('click', () => {
+  $('#search').value = '';
+  render();
+  $('#search').focus();
+});
 $('#sort').addEventListener('change', render);
 $('#editor-form').addEventListener('submit', save);
 $('#dialog-close').addEventListener('click', () => editor.close());
