@@ -15,7 +15,7 @@ const CONFIG = {
 
 const API_BASE_URL = window.APP_CONFIG?.apiBaseUrl || '/api/';
 const $ = (selector) => document.querySelector(selector);
-const state = { section: 'libros', records: { libros: [], canciones: [] }, loaded: { libros: false, canciones: false }, editing: null, deleting: null, requestId: 0 };
+const state = { section: 'libros', records: { libros: [], canciones: [] }, loaded: { libros: false, canciones: false }, editing: null, deleting: null, requestId: 0, page: 1, pageSize: 6 };
 const editor = $('#editor-dialog');
 const deleteDialog = $('#delete-dialog');
 let toastTimer;
@@ -103,6 +103,7 @@ function setSection(section) {
   $('#search').value = '';
   $('#filter').value = '';
   $('#sort').value = 'recent';
+  state.page = 1;
   history.replaceState(null, '', '#' + section);
   loadSection(section);
 }
@@ -192,7 +193,15 @@ function render() {
   const filtering = $('#filter').value.length > 0;
   $('#title-count').textContent = searching || filtering ? `${records.length} de ${total}` : String(total);
   $('#search-clear').hidden = !searching;
-  $('#items').replaceChildren(...records.map(card));
+  const totalPages = Math.max(1, Math.ceil(records.length / state.pageSize));
+  state.page = Math.min(state.page, totalPages);
+  const firstIndex = (state.page - 1) * state.pageSize;
+  const visibleRecords = records.slice(firstIndex, firstIndex + state.pageSize);
+  $('#items').replaceChildren(...visibleRecords.map((item, index) => card(item, firstIndex + index)));
+  $('#pagination').hidden = records.length <= state.pageSize;
+  $('#page-prev').disabled = state.page <= 1;
+  $('#page-next').disabled = state.page >= totalPages;
+  $('#page-info').textContent = `Página ${state.page} de ${totalPages}`;
   const empty = $('#empty');
   empty.hidden = records.length > 0 || !state.loaded[state.section];
   if (!empty.hidden) {
@@ -303,14 +312,17 @@ async function confirmDelete() {
 
 document.querySelectorAll('.nav-item').forEach((button) => button.addEventListener('click', () => setSection(button.dataset.section)));
 ['#hero-add', '#toolbar-add', '#empty-add'].forEach((selector) => $(selector).addEventListener('click', () => openEditor()));
-$('#search').addEventListener('input', render);
+$('#search').addEventListener('input', () => { state.page = 1; render(); });
 $('#search-clear').addEventListener('click', () => {
   $('#search').value = '';
+  state.page = 1;
   render();
   $('#search').focus();
 });
-$('#filter').addEventListener('change', render);
-$('#sort').addEventListener('change', render);
+$('#filter').addEventListener('change', () => { state.page = 1; render(); });
+$('#sort').addEventListener('change', () => { state.page = 1; render(); });
+$('#page-prev').addEventListener('click', () => { state.page--; render(); });
+$('#page-next').addEventListener('click', () => { state.page++; render(); });
 $('#editor-form').addEventListener('submit', save);
 $('#dialog-close').addEventListener('click', () => editor.close());
 $('#dialog-cancel').addEventListener('click', () => editor.close());
