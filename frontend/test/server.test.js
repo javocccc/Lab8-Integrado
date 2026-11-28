@@ -38,6 +38,7 @@ test('sirve el frontend y reenvía solicitudes CRUD a Django', async () => {
     assert.match(pageContent, /id="empty-clear"/);
     assert.match(pageContent, /id="connection-error"/);
     assert.match(pageContent, /id="retry-load"/);
+    assert.match(pageContent, /id="field-portada"/);
 
     const config = await fetch(frontendUrl + '/config.js');
     assert.equal(config.status, 200);

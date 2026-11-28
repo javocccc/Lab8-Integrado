@@ -173,7 +173,19 @@ function card(item, index) {
   article.style.setProperty('--card-index', index);
   const artwork = node('div', 'card-art ' + (state.section === 'libros' ? 'book-art' : 'music-art'));
   artwork.setAttribute('aria-hidden', 'true');
-  artwork.append(node('span', 'artwork-glyph', state.section === 'libros' ? '▤' : '♫'));
+  if (item.portada) {
+    const image = node('img', 'card-cover');
+    image.src = item.portada;
+    image.alt = `Portada de ${item.titulo}`;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => {
+      image.remove();
+      artwork.append(node('span', 'artwork-glyph', state.section === 'libros' ? '▤' : '♫'));
+    });
+    artwork.append(image);
+  } else {
+    artwork.append(node('span', 'artwork-glyph', state.section === 'libros' ? '▤' : '♫'));
+  }
   const type = node('span', 'card-type', state.section === 'libros' ? 'LIBRO' : 'CANCIÓN');
   artwork.append(type);
   const body = node('div', 'card-body');
@@ -248,12 +260,14 @@ function openEditor(item = null) {
   $('#field-person').placeholder = config.person === 'autor' ? 'Nombre del autor' : 'Nombre del artista';
   $('#genre-field').hidden = state.section !== 'canciones';
   $('#field-genero').required = state.section === 'canciones';
+  $('#field-portada').hidden = false;
   $('#submit-button').textContent = item ? 'Guardar cambios' : 'Guardar ' + config.singular;
   if (item) {
     $('#field-titulo').value = item.titulo;
     $('#field-person').value = item[config.person];
     $('#field-anio').value = item.anio;
     $('#field-genero').value = item.genero || '';
+    $('#field-portada').value = item.portada || '';
   }
   editor.showModal();
   $('#field-titulo').focus();
@@ -265,13 +279,14 @@ function validateForm() {
   const person = $('#field-person').value.trim();
   const yearText = $('#field-anio').value.trim();
   const genre = $('#field-genero').value.trim();
+  const cover = $('#field-portada').value.trim();
   let valid = true;
   if (!title) { fieldError('titulo', 'Escribe un título.'); valid = false; }
   if (!person) { fieldError('person', 'Este campo es obligatorio.'); valid = false; }
   if (!yearText || !Number.isSafeInteger(Number(yearText))) { fieldError('anio', 'Escribe un año entero.'); valid = false; }
   if (state.section === 'canciones' && !genre) { fieldError('genero', 'Escribe un género.'); valid = false; }
   if (!valid) return null;
-  return { titulo: title, [CONFIG[state.section].person]: person, anio: Number(yearText), ...(state.section === 'canciones' ? { genero: genre } : {}) };
+  return { titulo: title, [CONFIG[state.section].person]: person, anio: Number(yearText), portada: cover, ...(state.section === 'canciones' ? { genero: genre } : {}) };
 }
 
 async function save(event) {
