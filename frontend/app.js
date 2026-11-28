@@ -65,6 +65,7 @@ function setConnection(ok) {
 async function loadSection(section) {
   const requestId = ++state.requestId;
   showFeedback('');
+  $('#connection-error').hidden = true;
   $('#loading').hidden = false;
   $('#items').setAttribute('aria-busy', 'true');
   $('#items').replaceChildren();
@@ -86,7 +87,9 @@ async function loadSection(section) {
     $('#loading').hidden = true;
     $('#items').setAttribute('aria-busy', 'false');
     setConnection(false);
-    showFeedback(error.message);
+    state.loaded[section] = false;
+    $('#connection-error-message').textContent = error.message;
+    $('#connection-error').hidden = false;
   }
 }
 
@@ -333,6 +336,7 @@ $('#empty-clear').addEventListener('click', () => {
   render();
   $('#search').focus();
 });
+$('#retry-load').addEventListener('click', () => loadSection(state.section));
 $('#filter').addEventListener('change', () => { state.page = 1; render(); });
 $('#sort').addEventListener('change', () => { state.page = 1; render(); });
 $('#page-prev').addEventListener('click', () => { state.page--; render(); });

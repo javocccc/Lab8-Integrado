@@ -68,6 +68,14 @@
               </div>
             </div>
             <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+            <div id="connection-error" class="connection-error" role="alert" hidden>
+              <div class="error-icon" aria-hidden="true">!</div>
+              <div>
+                <strong>No pudimos cargar la colección</strong>
+                <p id="connection-error-message">Comprueba tu conexión e intenta nuevamente.</p>
+              </div>
+              <button id="retry-load" class="button button-outline" type="button">Reintentar</button>
+            </div>
             <div id="loading" class="loading-state" role="status" aria-live="polite" hidden>
               <span class="loading-spinner" aria-hidden="true"></span>
               <span>Cargando colección...</span>
