@@ -64,21 +64,27 @@ function setConnection(ok) {
 
 async function loadSection(section) {
   const requestId = ++state.requestId;
-  showFeedback('Cargando colección...');
+  showFeedback('');
+  $('#loading').hidden = false;
+  $('#items').setAttribute('aria-busy', 'true');
   $('#items').replaceChildren();
+  $('#pagination').hidden = true;
   $('#empty').hidden = true;
   try {
     const data = await api(CONFIG[section].endpoint);
     if (requestId !== state.requestId) return;
     state.records[section] = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [];
     state.loaded[section] = true;
+    $('#loading').hidden = true;
+    $('#items').setAttribute('aria-busy', 'false');
     $('#nav-count-' + section).textContent = String(state.records[section].length);
     updateFilterOptions();
     setConnection(true);
-    showFeedback('');
     render();
   } catch (error) {
     if (requestId !== state.requestId) return;
+    $('#loading').hidden = true;
+    $('#items').setAttribute('aria-busy', 'false');
     setConnection(false);
     showFeedback(error.message);
   }
