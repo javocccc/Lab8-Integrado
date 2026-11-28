@@ -73,6 +73,7 @@ async function loadSection(section) {
     state.records[section] = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [];
     state.loaded[section] = true;
     $('#nav-count-' + section).textContent = String(state.records[section].length);
+    updateFilterOptions();
     setConnection(true);
     showFeedback('');
     render();
@@ -100,6 +101,7 @@ function setSection(section) {
   $('#collection-title').firstChild.textContent = 'Tus ' + config.plural + ' ';
   $('#search').placeholder = config.search;
   $('#search').value = '';
+  $('#filter').value = '';
   $('#sort').value = 'recent';
   history.replaceState(null, '', '#' + section);
   loadSection(section);
@@ -116,12 +118,31 @@ function normalizeSearch(value) {
     .trim();
 }
 
+function updateFilterOptions() {
+  const config = CONFIG[state.section];
+  const filter = $('#filter');
+  const previousValue = filter.value;
+  const field = state.section === 'canciones' ? 'genero' : config.person;
+  const values = [...new Set(state.records[state.section].map((item) => String(item[field] ?? '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'es'));
+  filter.replaceChildren(
+    new Option(state.section === 'canciones' ? 'Todos los géneros' : 'Todos los autores', ''),
+    ...values.map((value) => new Option(value, value))
+  );
+  if (values.includes(previousValue)) filter.value = previousValue;
+}
+
 function filteredRecords() {
   const query = normalizeSearch($('#search').value);
   const config = CONFIG[state.section];
-  const records = state.records[state.section].filter((item) =>
-    [item.titulo, item[config.person], item.genero].some((value) => normalizeSearch(value).includes(query))
-  );
+  const filter = $('#filter').value;
+  const records = state.records[state.section].filter((item) => {
+    const matchesSearch = [item.titulo, item[config.person], item.genero]
+      .some((value) => normalizeSearch(value).includes(query));
+    const field = state.section === 'canciones' ? 'genero' : config.person;
+    const matchesFilter = !filter || String(item[field] ?? '') === filter;
+    return matchesSearch && matchesFilter;
+  });
   const sort = $('#sort').value;
   if (sort === 'title') records.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   else if (sort === 'year') records.sort((a, b) => Number(b.anio) - Number(a.anio) || Number(b.id) - Number(a.id));
@@ -168,16 +189,19 @@ function render() {
   const records = filteredRecords();
   const total = state.records[state.section].length;
   const searching = $('#search').value.trim().length > 0;
-  $('#title-count').textContent = searching ? `${records.length} de ${total}` : String(total);
+  const filtering = $('#filter').value.length > 0;
+  $('#title-count').textContent = searching || filtering ? `${records.length} de ${total}` : String(total);
   $('#search-clear').hidden = !searching;
   $('#items').replaceChildren(...records.map(card));
   const empty = $('#empty');
   empty.hidden = records.length > 0 || !state.loaded[state.section];
   if (!empty.hidden) {
     const searching = $('#search').value.trim().length > 0;
-    $('#empty-title').textContent = searching ? 'No encontramos resultados' : `Todavía no hay ${config.plural}`;
-    $('#empty-copy').textContent = searching ? 'Prueba con otra palabra o borra la búsqueda.' : `Añade ${config.singular === 'canción' ? 'la primera' : 'el primero'} para comenzar tu archivo.`;
-    $('#empty-add').hidden = searching;
+    const filtering = $('#filter').value.length > 0;
+    const refining = searching || filtering;
+    $('#empty-title').textContent = refining ? 'No encontramos resultados' : `Todavía no hay ${config.plural}`;
+    $('#empty-copy').textContent = refining ? 'Prueba con otra palabra o cambia los filtros.' : `Añade ${config.singular === 'canción' ? 'la primera' : 'el primero'} para comenzar tu archivo.`;
+    $('#empty-add').hidden = refining;
     $('#empty-add').textContent = 'Añadir ' + config.singular;
     $('.empty-icon').textContent = state.section === 'libros' ? '▤' : '♫';
   }
@@ -285,6 +309,7 @@ $('#search-clear').addEventListener('click', () => {
   render();
   $('#search').focus();
 });
+$('#filter').addEventListener('change', render);
 $('#sort').addEventListener('change', render);
 $('#editor-form').addEventListener('submit', save);
 $('#dialog-close').addEventListener('click', () => editor.close());

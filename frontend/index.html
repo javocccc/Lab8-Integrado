@@ -62,7 +62,10 @@
             </div>
             <div class="toolbar">
               <label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Buscar en la colección</span><input id="search" type="search" placeholder="Buscar por título o autor..." autocomplete="off" /><button id="search-clear" class="search-clear" type="button" aria-label="Limpiar búsqueda" hidden>×</button></label>
-              <label class="sort-field"><span>Ordenar:</span><select id="sort" aria-label="Ordenar colección"><option value="recent">Más recientes</option><option value="title">Título A–Z</option><option value="year">Año más nuevo</option></select></label>
+              <div class="toolbar-actions">
+                <label class="filter-field"><span>Filtrar:</span><select id="filter" aria-label="Filtrar colección"><option value="">Todos los autores</option></select></label>
+                <label class="sort-field"><span>Ordenar:</span><select id="sort" aria-label="Ordenar colección"><option value="recent">Más recientes</option><option value="title">Título A–Z</option><option value="year">Año más nuevo</option></select></label>
+              </div>
             </div>
             <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
             <div id="items" class="item-grid" aria-live="polite"></div>
