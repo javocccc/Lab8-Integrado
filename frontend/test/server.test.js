@@ -65,3 +65,82 @@ test('publica la URL base de API solicitada para el despliegue', async () => {
     await close(frontend);
   }
 });
+
+test('reenvía consultas con parámetros y actualizaciones PUT y PATCH', async () => {
+  const received = [];
+  const backend = http.createServer(async (request, response) => {
+    const body = [];
+    for await (const chunk of request) body.push(chunk);
+    received.push({ method: request.method, url: request.url, body: Buffer.concat(body).toString() });
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ ok: true }));
+  });
+  const backendUrl = await listen(backend);
+  const frontend = createServer(backendUrl, '/api/');
+  const frontendUrl = await listen(frontend);
+  try {
+    const filtered = await fetch(frontendUrl + '/api/libros/?q=rayuela&orden=-anio');
+    assert.equal(filtered.status, 200);
+    const putResp = await fetch(frontendUrl + '/api/libros/2/', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ titulo: 'Rayuela', autor: 'Julio Cortázar', anio: 1963 }),
+    });
+    assert.equal(putResp.status, 200);
+    const patchResp = await fetch(frontendUrl + '/api/canciones/3/', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ genero: 'Pop rock' }),
+    });
+    assert.equal(patchResp.status, 200);
+    assert.deepEqual(received, [
+      { method: 'GET', url: '/api/libros/?q=rayuela&orden=-anio', body: '' },
+      { method: 'PUT', url: '/api/libros/2/', body: '{"titulo":"Rayuela","autor":"Julio Cortázar","anio":1963}' },
+      { method: 'PATCH', url: '/api/canciones/3/', body: '{"genero":"Pop rock"}' },
+    ]);
+  } finally {
+    await close(frontend);
+    await close(backend);
+  }
+});
+
+test('devuelve 502 en JSON cuando el backend no está disponible', async () => {
+  const closedBackend = http.createServer();
+  const unusedUrl = await listen(closedBackend);
+  await close(closedBackend);
+
+  const frontend = createServer(unusedUrl, '/api/');
+  const frontendUrl = await listen(frontend);
+  try {
+    const response = await fetch(frontendUrl + '/api/libros/');
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.match(body.detail, /No se pudo conectar con el backend/);
+  } finally {
+    await close(frontend);
+  }
+});
+
+test('protege rutas estáticas inválidas, malformadas e inexistentes', async () => {
+  const frontend = createServer('http://127.0.0.1:8000', '/api/');
+  const frontendUrl = await listen(frontend);
+  const { port } = frontend.address();
+  try {
+    const missing = await fetch(frontendUrl + '/archivo-inexistente.js');
+    assert.equal(missing.status, 404);
+
+    const malformed = await fetch(frontendUrl + '/%E0%A4%A');
+    assert.equal(malformed.status, 400);
+
+    const traversalStatus = await new Promise((resolve, reject) => {
+      const req = http.get({ host: '127.0.0.1', port, path: '/%2e%2e%2fpackage.json' }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on('error', reject);
+    });
+    assert.equal(traversalStatus, 403);
+  } finally {
+    await close(frontend);
+  }
+});

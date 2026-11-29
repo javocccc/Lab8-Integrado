@@ -8,7 +8,19 @@ const PORT = Number(process.env.PORT || 5173);
 const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8000';
 const API_BASE_URL = process.env.VITE_API_URL || '/api/';
 const ROOT = path.join(__dirname, 'dist');
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
 
 function createServer(backendUrl = BACKEND_URL, apiBaseUrl = API_BASE_URL) {
   return http.createServer(async (request, response) => {
@@ -48,7 +60,15 @@ function createServer(backendUrl = BACKEND_URL, apiBaseUrl = API_BASE_URL) {
     }
 
     const fileName = pathname === '/' ? '/index.html' : pathname;
-    const filePath = path.resolve(ROOT, '.' + decodeURIComponent(fileName));
+    let decodedFileName;
+    try {
+      decodedFileName = decodeURIComponent(fileName);
+    } catch {
+      response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+      response.end('Ruta inválida');
+      return;
+    }
+    const filePath = path.resolve(ROOT, '.' + decodedFileName);
     if (!filePath.startsWith(ROOT + path.sep)) {
       response.writeHead(403).end();
       return;
