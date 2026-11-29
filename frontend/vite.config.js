@@ -3,6 +3,9 @@ const { defineConfig, loadEnv } = require('vite');
 module.exports = ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return defineConfig({
+    esbuild: {
+      jsx: 'automatic',
+    },
     server: {
       proxy: {
         '/api': {

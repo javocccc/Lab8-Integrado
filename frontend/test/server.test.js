@@ -32,6 +32,11 @@ test('sirve el frontend y reenvía solicitudes CRUD a Django', async () => {
     const pageContent = await page.text();
     assert.match(pageContent, /id="root"/);
     assert.match(pageContent, /type="module"/);
+    const bundleMatch = pageContent.match(/src="(\/assets\/[^"]+\.js)"/);
+    assert.ok(bundleMatch, 'index.html debe incluir el bundle JS compilado');
+    const bundle = await fetch(frontendUrl + bundleMatch[1]);
+    assert.equal(bundle.status, 200);
+    assert.doesNotMatch(await bundle.text(), /\bReact\.createElement\(/);
 
     const config = await fetch(frontendUrl + '/config.js');
     assert.equal(config.status, 200);
