@@ -49,7 +49,7 @@ function isValidHttpUrl(value) {
   }
 }
 
-function CollectionCard({ item, section, onEdit, onDelete, index }) {
+function CollectionCard({ item, section, onEdit, onDelete, onSelectFilter, activeFilter, index }) {
   const [coverFailed, setCoverFailed] = useState(false);
   const config = CONFIG[section];
 
@@ -69,7 +69,17 @@ function CollectionCard({ item, section, onEdit, onDelete, index }) {
         <div className="card-year">{item.anio}</div>
         <h3 className="card-title">{item.titulo}</h3>
         <p className="card-person">{item[config.person]}</p>
-        {section === 'canciones' && <span className="genre-tag">{item.genero}</span>}
+        {section === 'canciones' && (
+          <button
+            className={`genre-tag ${activeFilter === item.genero ? 'active' : ''}`}
+            type="button"
+            aria-pressed={activeFilter === item.genero}
+            aria-label={`Filtrar por género ${item.genero}`}
+            onClick={() => onSelectFilter(item.genero)}
+          >
+            {item.genero}
+          </button>
+        )}
         <div className="card-actions">
           <button className="action-button" type="button" aria-label={`Editar ${config.singular}: ${item.titulo}`} onClick={() => onEdit(item)}>Editar</button>
           <button className="action-button danger-action" type="button" aria-label={`Eliminar ${config.singular}: ${item.titulo}`} onClick={() => onDelete(item)}>Eliminar</button>
@@ -103,6 +113,7 @@ function App() {
   const [previewFailed, setPreviewFailed] = useState(false);
   const editorRef = useRef(null);
   const deleteRef = useRef(null);
+  const searchInputRef = useRef(null);
   const config = CONFIG[section];
 
   useEffect(() => {
@@ -170,11 +181,38 @@ function App() {
     setPreviewFailed(false);
   }, [formData.portada]);
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (editingItem !== undefined || deletingItem) return;
+      const target = event.target;
+      if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [deletingItem, editingItem]);
+
   const filterOptions = useMemo(() => {
     const field = section === 'canciones' ? 'genero' : config.person;
     return [...new Set(records[section].map((item) => String(item[field] ?? '').trim()).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, 'es'));
   }, [config.person, records, section]);
+
+  const collectionSummary = useMemo(() => {
+    const items = records[section];
+    if (!items.length) return null;
+    const years = items.map((item) => Number(item.anio)).filter(Number.isFinite);
+    const minYear = years.length ? Math.min(...years) : null;
+    const maxYear = years.length ? Math.max(...years) : null;
+    const yearSpan = minYear === null ? '' : minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`;
+    return {
+      total: items.length,
+      uniqueCount: filterOptions.length,
+      yearSpan,
+    };
+  }, [filterOptions.length, records, section]);
 
   const visibleRecords = useMemo(() => {
     const query = normalizeSearch(search);
@@ -185,7 +223,9 @@ function App() {
       return matchesSearch && (!filter || String(item[filterField] ?? '') === filter);
     });
     if (sort === 'title') matching.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    else if (sort === 'title-desc') matching.sort((a, b) => b.titulo.localeCompare(a.titulo, 'es'));
     else if (sort === 'year') matching.sort((a, b) => Number(b.anio) - Number(a.anio) || Number(b.id) - Number(a.id));
+    else if (sort === 'year-asc') matching.sort((a, b) => Number(a.anio) - Number(b.anio) || Number(a.id) - Number(b.id));
     else matching.sort((a, b) => Number(b.id) - Number(a.id));
     return matching;
   }, [config.person, filter, records, search, section, sort]);
@@ -352,22 +392,46 @@ function App() {
               <div><p className="overline">EXPLORA TU COLECCIÓN</p><h2 id="collection-title">Tus {config.plural} <span className="title-count">{refining ? `${visibleRecords.length} de ${records[section].length}` : records[section].length}</span></h2></div>
               <button className="button button-outline" type="button" onClick={() => openEditor()}><span aria-hidden="true">＋</span> {section === 'canciones' ? 'Nueva' : 'Nuevo'} {config.singular}</button>
             </div>
+            {!loading && loaded[section] && collectionSummary && (
+              <div className="collection-stats" aria-label="Resumen de la colección">
+                <span className="stat-pill"><strong>{collectionSummary.total}</strong> {collectionSummary.total === 1 ? config.singular : config.plural}</span>
+                <span className="stat-pill"><strong>{collectionSummary.uniqueCount}</strong> {section === 'canciones' ? (collectionSummary.uniqueCount === 1 ? 'género' : 'géneros') : (collectionSummary.uniqueCount === 1 ? 'autor' : 'autores')}</span>
+                {collectionSummary.yearSpan && <span className="stat-pill">Años <strong>{collectionSummary.yearSpan}</strong></span>}
+              </div>
+            )}
             <div className="toolbar">
               <label className="search-field">
                 <span aria-hidden="true">⌕</span><span className="sr-only">Buscar en la colección</span>
-                <input type="search" value={search} placeholder={config.search} autoComplete="off" onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+                <input ref={searchInputRef} type="search" value={search} placeholder={config.search} autoComplete="off" onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
                 {search.trim() && <button className="search-clear" type="button" aria-label="Limpiar búsqueda" onClick={() => { setSearch(''); setPage(1); }}>×</button>}
               </label>
               <div className="toolbar-actions">
                 <label className="filter-field"><span>Filtrar:</span><select aria-label="Filtrar colección" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}><option value="">{section === 'canciones' ? 'Todos los géneros' : 'Todos los autores'}</option>{filterOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
-                <label className="sort-field"><span>Ordenar:</span><select aria-label="Ordenar colección" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="recent">Más recientes</option><option value="title">Título A–Z</option><option value="year">Año más nuevo</option></select></label>
+                <label className="sort-field"><span>Ordenar:</span><select aria-label="Ordenar colección" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="recent">Más recientes</option><option value="title">Título A–Z</option><option value="title-desc">Título Z–A</option><option value="year">Año más nuevo</option><option value="year-asc">Año más antiguo</option></select></label>
               </div>
             </div>
+            {refining && (
+              <div className="active-filters" aria-label="Filtros activos">
+                {search.trim() && (
+                  <span className="filter-chip">
+                    Búsqueda: “{search.trim()}”
+                    <button type="button" aria-label="Quitar búsqueda" onClick={() => { setSearch(''); setPage(1); }}>×</button>
+                  </span>
+                )}
+                {filter && (
+                  <span className="filter-chip">
+                    {section === 'canciones' ? 'Género' : 'Autor'}: {filter}
+                    <button type="button" aria-label="Quitar filtro" onClick={() => { setFilter(''); setPage(1); }}>×</button>
+                  </span>
+                )}
+                <button className="active-filters-clear" type="button" onClick={() => { setSearch(''); setFilter(''); setPage(1); }}>Limpiar todo</button>
+              </div>
+            )}
             {feedback && <div className="feedback" role="status">{feedback}</div>}
             {connectionError && <div className="connection-error" role="alert"><div className="error-icon" aria-hidden="true">!</div><div><strong>No pudimos cargar la colección</strong><p>{connectionError}</p></div><button className="button button-outline" type="button" onClick={() => setReloadVersion((version) => version + 1)}>Reintentar</button></div>}
             {loading && <div className="loading-state" role="status"><span className="loading-spinner" aria-hidden="true" /><span>Cargando colección...</span></div>}
             {!loading && <div className="item-grid" aria-live="polite">
-              {pageRecords.map((item, index) => <CollectionCard key={item.id} item={item} section={section} index={firstIndex + index} onEdit={openEditor} onDelete={setDeletingItem} />)}
+              {pageRecords.map((item, index) => <CollectionCard key={item.id} item={item} section={section} index={firstIndex + index} activeFilter={filter} onSelectFilter={(value) => { setFilter((current) => (current === value ? '' : value)); setPage(1); }} onEdit={openEditor} onDelete={setDeletingItem} />)}
             </div>}
             {!loading && visibleRecords.length > PAGE_SIZE && <nav className="pagination" aria-label="Paginación de la colección">
               <button className="pagination-button" type="button" aria-label="Página anterior" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>← Anterior</button>
