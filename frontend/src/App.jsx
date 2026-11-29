@@ -39,9 +39,23 @@ function normalizeSearch(value) {
     .trim();
 }
 
+function isValidHttpUrl(value) {
+  if (!value) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function CollectionCard({ item, section, onEdit, onDelete, index }) {
   const [coverFailed, setCoverFailed] = useState(false);
   const config = CONFIG[section];
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [item.portada]);
 
   return (
     <article className="item-card" style={{ '--card-index': index }}>
@@ -86,6 +100,7 @@ function App() {
   const [toast, setToast] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const editorRef = useRef(null);
   const deleteRef = useRef(null);
   const config = CONFIG[section];
@@ -140,11 +155,20 @@ function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const nextSection = window.location.hash.slice(1);
-      if (CONFIG[nextSection]) changeSection(nextSection);
+      if (!CONFIG[nextSection]) return;
+      setSection(nextSection);
+      setSearch('');
+      setFilter('');
+      setSort('recent');
+      setPage(1);
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  });
+  }, []);
+
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [formData.portada]);
 
   const filterOptions = useMemo(() => {
     const field = section === 'canciones' ? 'genero' : config.person;
@@ -189,20 +213,31 @@ function App() {
       : { ...EMPTY_FORM });
     setFieldErrors({});
     setFormError('');
+    setPreviewFailed(false);
   }
 
   function closeEditor() {
     setEditingItem(undefined);
     setFieldErrors({});
     setFormError('');
+    setPreviewFailed(false);
   }
 
   function validateForm() {
     const errors = {};
     if (!formData.titulo.trim()) errors.titulo = 'Escribe un título.';
     if (!formData.person.trim()) errors.person = 'Este campo es obligatorio.';
-    if (!formData.anio.trim() || !Number.isSafeInteger(Number(formData.anio))) errors.anio = 'Escribe un año entero.';
+    const yearValue = Number(formData.anio);
+    if (!formData.anio.trim() || !Number.isSafeInteger(yearValue)) {
+      errors.anio = 'Escribe un año entero.';
+    } else if (yearValue < 1 || yearValue > 2100) {
+      errors.anio = 'Escribe un año entre 1 y 2100.';
+    }
     if (section === 'canciones' && !formData.genero.trim()) errors.genero = 'Escribe un género.';
+    const coverUrl = formData.portada.trim();
+    if (coverUrl && !isValidHttpUrl(coverUrl)) {
+      errors.portada = 'Escribe una URL válida que empiece con http:// o https://.';
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -361,7 +396,18 @@ function App() {
             <div className="field"><label htmlFor="field-anio">Año <span>*</span></label><input id="field-anio" name="anio" type="number" step="1" required placeholder="Ej. 2020" value={formData.anio} aria-invalid={Boolean(fieldErrors.anio)} onChange={(event) => setFormField('anio', event.target.value)} /><small className="field-error">{fieldErrors.anio}</small></div>
             {section === 'canciones' && <div className="field"><label htmlFor="field-genero">Género <span>*</span></label><input id="field-genero" name="genero" maxLength="100" required placeholder="Ej. Rock" value={formData.genero} aria-invalid={Boolean(fieldErrors.genero)} onChange={(event) => setFormField('genero', event.target.value)} /><small className="field-error">{fieldErrors.genero}</small></div>}
           </div>
-          <div className="field"><label htmlFor="field-portada">URL de portada</label><input id="field-portada" name="portada" type="url" maxLength="500" placeholder="https://ejemplo.com/portada.jpg" value={formData.portada} aria-invalid={Boolean(fieldErrors.portada)} onChange={(event) => setFormField('portada', event.target.value)} /><small className="field-error">{fieldErrors.portada}</small></div>
+          <div className="field">
+            <label htmlFor="field-portada">URL de portada</label>
+            <input id="field-portada" name="portada" type="url" maxLength="500" placeholder="https://ejemplo.com/portada.jpg" value={formData.portada} aria-invalid={Boolean(fieldErrors.portada)} onChange={(event) => setFormField('portada', event.target.value)} />
+            <small className="field-error">{fieldErrors.portada}</small>
+            {isValidHttpUrl(formData.portada.trim()) && (
+              <div className="cover-preview">
+                {!previewFailed
+                  ? <img src={formData.portada.trim()} alt="Vista previa de portada" onError={() => setPreviewFailed(true)} />
+                  : <span className="cover-preview-fallback">No se pudo cargar la vista previa de esta imagen.</span>}
+              </div>
+            )}
+          </div>
           {formError && <div className="form-error" role="alert">{formError}</div>}
           <div className="dialog-actions"><button className="button button-ghost" type="button" onClick={closeEditor}>Cancelar</button><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Guardando...' : editingItem ? 'Guardar cambios' : `Guardar ${config.singular}`}</button></div>
         </form>
